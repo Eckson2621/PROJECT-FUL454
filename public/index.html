@@ -215,7 +215,7 @@ function appendFulContactActions(hostId='authMessage',body='Habari Super Admin, 
 const EAM_ACTIVITY_ENDPOINT="https://center.eckson.workers.dev/api/events";
 async function reportEamActivity(eventType,accessToken){
  try{
-  const response=await fetch(EAM_ACTIVITY_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({system_id:"PROJECT FUL454",event_type:eventType})});
+  const response=await fetch(EAM_ACTIVITY_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({action:"system_activity_ingest",app_name:"PROJECT FUL454",event_type:eventType})});
   if(!response.ok)throw new Error("Center returned HTTP "+response.status);
  }catch(error){
   console.warn("FUL454 Center activity report unavailable:",error?.message||"request failed");

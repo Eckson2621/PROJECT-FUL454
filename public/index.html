@@ -190,6 +190,14 @@ body.ful-authenticated-workspace>header>.brand{display:none!important}
 const SUPABASE_URL='https://ieeyvhcluywkoymliswq.supabase.co';
 const SUPABASE_KEY='sb_publishable_LYTDHsi7qKhXYQ43TSfNqQ_sIhIo89E';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const EAM_ACTIVITY_ENDPOINT="https://pzgnnjwmwylkmikcxwmf.supabase.co/functions/v1/feedback-center";
+const EAM_ACTIVITY_KEY="sb_publishable_1jZy2d-qVJOiCZvHoB6-ow_AytoxBA2";
+async function reportEamActivity(eventType,accessToken){
+ if(!accessToken)return;
+ try{await fetch(EAM_ACTIVITY_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":EAM_ACTIVITY_KEY,"Authorization":"Bearer "+accessToken},body:JSON.stringify({action:"system_activity_ingest",app_name:"PROJECT FUL454",event_type:eventType})});}catch(error){console.warn("EAM Center activity report failed",error);}
+}
+
 let currentUser=null,currentProfile=null,browsePage=0,browseTotal=0;
 const BROWSE_PAGE_SIZE=24;
 const $=id=>document.getElementById(id);
@@ -212,9 +220,9 @@ function appendFulContactActions(hostId='authMessage',body='Habari Super Admin, 
  const wa=document.createElement('a');wa.href='https://wa.me/255613794448?text='+encodeURIComponent(body);wa.target='_blank';wa.rel='noopener noreferrer';wa.className='btn-light';wa.textContent='WhatsApp';
  wrap.append(call,sms,wa);host.appendChild(wrap);
 }
-async function signUp(){let full_name=$('fullName').value.trim(),phone=$('phone').value.trim(),account_type=$('accountType').value,email=$('signupEmail').value.trim(),password=$('signupPassword').value;if(!full_name||!email||password.length<8){message('Jaza jina, barua pepe na nenosiri lenye angalau herufi 8.');return}let {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name,phone,account_type}}});if(error){message(error.message);return}if(data.session){currentUser=data.user;await ensureProfile({full_name,phone,account_type});message('Akaunti imefunguliwa. Karibu FUL454.',true);showView('dashboard')}else{message('Usajili umepokelewa. Fungua barua pepe yako kuthibitisha akaunti, kisha ingia. Akaunti ya mmiliki/dalali itasubiri idhini ya Super Admin.',true);appendFulContactActions()}}
+async function signUp(){let full_name=$('fullName').value.trim(),phone=$('phone').value.trim(),account_type=$('accountType').value,email=$('signupEmail').value.trim(),password=$('signupPassword').value;if(!full_name||!email||password.length<8){message('Jaza jina, barua pepe na nenosiri lenye angalau herufi 8.');return}let {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name,phone,account_type}}});if(error){message(error.message);return}if(data.session){void reportEamActivity('register',data.session.access_token);currentUser=data.user;await ensureProfile({full_name,phone,account_type});message('Akaunti imefunguliwa. Karibu FUL454.',true);showView('dashboard')}else{message('Usajili umepokelewa. Fungua barua pepe yako kuthibitisha akaunti, kisha ingia. Akaunti ya mmiliki/dalali itasubiri idhini ya Super Admin.',true);appendFulContactActions()}}
 async function ensureProfile(meta={}){if(!currentUser)return;let {data}=await sb.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();if(data){currentProfile=data;return}let p={id:currentUser.id,full_name:meta.full_name||currentUser.user_metadata?.full_name||'',phone:meta.phone||currentUser.user_metadata?.phone||null,account_type:meta.account_type||currentUser.user_metadata?.account_type||'buyer'};let r=await sb.from('profiles').insert(p).select().single();if(!r.error)currentProfile=r.data;else console.warn('Profile creation needs database trigger/policy:',r.error.message)}
-async function signIn(){let {data,error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){message(error.message);return}currentUser=data.user;await ensureProfile();message('Umeingia kikamilifu.',true);showView('dashboard')}
+async function signIn(){let {data,error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){message(error.message);return}void reportEamActivity('login',data.session?.access_token);void reportEamActivity('register',data.session?.access_token);currentUser=data.user;await ensureProfile();message('Umeingia kikamilifu.',true);showView('dashboard')}
 async function signOut(){await sb.auth.signOut();currentUser=null;currentProfile=null;showView('home')}
 function typeName(t){return ({house:'Nyumba',room:'Chumba',plot:'Kiwanja',commercial_building:'Jengo la biashara',business:'Biashara'})[t]||t}
 function priceFmt(p,c){try{return new Intl.NumberFormat('sw-TZ',{style:'currency',currency:c||'TZS',maximumFractionDigits:0}).format(p)}catch{return (p||'')+' '+(c||'TZS')}}

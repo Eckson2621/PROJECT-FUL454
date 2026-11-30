@@ -8,8 +8,9 @@ test("FUL454 reports successful signup and login events to the EAM Center endpoi
   const source = await readFile(sourceUrl, "utf8");
   assert.match(source, /const EAM_ACTIVITY_ENDPOINT="https:\/\/center\.eckson\.workers\.dev\/api\/events"/);
   assert.match(source, /async function reportEamActivity\(eventType,accessToken\)/);
-  assert.match(source, /Authorization:"Bearer "\+accessToken/);
-  assert.match(source, /system_id:"PROJECT FUL454"/);
+  assert.match(source, /"Authorization":"Bearer "\+accessToken/);
+  assert.match(source, /action:"system_activity_ingest"/);
+  assert.match(source, /app_name:"PROJECT FUL454"/);
   assert.match(source, /event_type:eventType/);
 
   const signup = source.match(/async function signUp\(\)\{[\s\S]*?\}\nasync function ensureProfile/);

@@ -75,7 +75,7 @@ test("FUL454 Center activity reporter uses the authenticated ingestion contract"
   const html = readFileSync(fileURLToPath(new URL("../public/index.html", import.meta.url)), "utf8");
   assert.match(html, /action:"system_activity_ingest"/);
   assert.match(html, /app_name:"PROJECT FUL454"/);
-  assert.match(html, /Authorization:"Bearer "\+accessToken/);
+  assert.match(html, /"Authorization":"Bearer "\+accessToken/);
   assert.match(html, /ful454_registration_pending/);
   assert.match(html, /reportEamActivity\('login',data\.session\.access_token\)/);
 });

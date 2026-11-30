@@ -27,7 +27,7 @@ test("Center activity payload never contains passwords, refresh tokens or client
   const source = await readFile(sourceUrl, "utf8");
   const reporter = source.match(/async function reportEamActivity\(eventType,accessToken\)\{[\s\S]*?\n\}/);
   assert.ok(reporter, "reporter implementation must exist");
-  assert.match(reporter[0], /body:JSON\.stringify\(\{system_id:"PROJECT FUL454",event_type:eventType\}\)/);
+  assert.match(reporter[0], /body:JSON\.stringify\(\{action:"system_activity_ingest",app_name:"PROJECT FUL454",event_type:eventType\}\)/);
   assert.doesNotMatch(reporter[0], /password|refresh_token|user_email|user_name/i);
   assert.match(reporter[0], /catch\(error\)[\s\S]*?console\.warn/);
 });

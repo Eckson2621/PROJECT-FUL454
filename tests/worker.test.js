@@ -70,3 +70,14 @@ test("all inline browser scripts parse and the listing report flow is wired", ()
   assert.match(html, /browsePagination/);
   assert.match(html, /BROWSE_PAGE_SIZE/);
 });
+
+test("FUL454 reports only successful authentication events to EAM Center without blocking auth", () => {
+  const htmlPath = fileURLToPath(new URL("../public/index.html", import.meta.url));
+  const html = readFileSync(htmlPath, "utf8");
+  assert.match(html, /https:\/\/center\.eckson\.workers\.dev\/api\/events/);
+  assert.match(html, /action:'system_activity_ingest'/);
+  assert.match(html, /app_name:'PROJECT FUL454'/);
+  assert.match(html, /reportFul454Activity\('register',data\.user,data\.session\.access_token\)/);
+  assert.match(html, /reportFul454Activity\('login',data\.user,data\.session\?\.access_token\)/);
+  assert.match(html, /FUL454_PENDING_REGISTER_KEY/);
+});

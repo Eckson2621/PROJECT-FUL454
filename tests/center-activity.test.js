@@ -9,7 +9,8 @@ test("FUL454 reports successful signup and login events to the EAM Center endpoi
   assert.match(source, /const EAM_ACTIVITY_ENDPOINT="https:\/\/center\.eckson\.workers\.dev\/api\/events"/);
   assert.match(source, /async function reportEamActivity\(eventType,accessToken\)/);
   assert.match(source, /"Authorization":"Bearer "\+accessToken/);
-  assert.match(source, /system_id:"PROJECT FUL454"/);
+  assert.match(source, /action:"system_activity_ingest"/);
+  assert.match(source, /app_name:"PROJECT FUL454"/);
   assert.match(source, /event_type:eventType/);
 
   const signup = source.match(/async function signUp\(\)\{[\s\S]*?\}\nasync function ensureProfile/);
@@ -26,7 +27,7 @@ test("Center activity payload never contains passwords, refresh tokens or client
   const source = await readFile(sourceUrl, "utf8");
   const reporter = source.match(/async function reportEamActivity\(eventType,accessToken\)\{[\s\S]*?\n\}/);
   assert.ok(reporter, "reporter implementation must exist");
-  assert.match(reporter[0], /body:JSON\.stringify\(\{system_id:"PROJECT FUL454",event_type:eventType\}\)/);
+  assert.ok(reporter[0].includes('body:JSON.stringify({action:"system_activity_ingest",app_name:"PROJECT FUL454",event_type:eventType})'));
   assert.doesNotMatch(reporter[0], /password|refresh_token|user_email|user_name/i);
   assert.match(reporter[0], /catch\(error\)[\s\S]*?console\.warn/);
 });

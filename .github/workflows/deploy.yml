@@ -1,10 +1,12 @@
 name: Deploy to Cloudflare Workers
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Type DEPLOY to approve this production deployment"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,14 +17,15 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: production
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN || secrets.WIFI_BUILD_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: "03295d1fe8b8e4fef8ce9c2cb32a2534"
     steps:
-      - name: Checkout
+      - name: Checkout approved commit
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -30,20 +33,24 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Require explicit production approval
+        env:
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+        shell: bash
+        run: |
+          test "$CONFIRM_PRODUCTION" = "DEPLOY" || { echo "::error::Type DEPLOY to authorize this production deployment."; exit 1; }
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
       - name: Run automated tests
         run: npm test
 
       - name: Verify Cloudflare credentials
         shell: bash
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Missing Cloudflare API token. Configure CLOUDFLARE_API_TOKEN, CF_API_TOKEN, or WIFI_BUILD_TOKEN in repository Actions secrets."
-            exit 1
-          fi
-          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Cloudflare account ID is missing."
-            exit 1
-          fi
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing Cloudflare API token."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Cloudflare account ID is missing."; exit 1; }
 
       - name: Validate Worker configuration
         run: npx --yes wrangler@4 deploy --dry-run

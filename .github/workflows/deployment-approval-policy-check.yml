@@ -1,0 +1,30 @@
+name: Deployment approval policy check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - fix/ful454-manual-deploy-gate-20261201
+
+permissions:
+  contents: read
+
+jobs:
+  verify-production-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify production deployment is manual-only and gated
+        shell: bash
+        run: |
+          DEPLOY_FILE=.github/workflows/deploy.yml
+          grep -q '^  workflow_dispatch:' "$DEPLOY_FILE"
+          ! grep -q '^  push:' "$DEPLOY_FILE"
+          grep -q 'confirm_production:' "$DEPLOY_FILE"
+          grep -q "inputs.confirm_production == 'DEPLOY'" "$DEPLOY_FILE"
+          grep -q 'environment: production' "$DEPLOY_FILE"
+          grep -q 'wrangler@4 deploy --dry-run' "$DEPLOY_FILE"
+          grep -q 'wrangler@4 deploy' "$DEPLOY_FILE"
+          grep -q 'ful454.eckson.workers.dev/health' "$DEPLOY_FILE"

@@ -68,6 +68,8 @@ test("reporting is non-blocking when Center is unavailable and does not log the 
 test("registration and login reports are wired to successful auth flows", async () => {
   const source = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.ok(source.includes("reportEamActivity('register'"), "registration must be reported after successful signup");
-  assert.ok(source.includes("reportEamActivity('login'"), "login must be reported after successful sign-in");
+  const signIn = source.match(/async function signIn\(\)[\s\S]*?\n\}/)?.[0] || "";
+  assert.ok(signIn.includes("reportEamActivity('login'"), "sign-in must report login");
+  assert.ok(!signIn.includes("reportEamActivity('register'"), "sign-in must never create a registration event");
   
 });

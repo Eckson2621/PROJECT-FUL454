@@ -22,8 +22,8 @@ function previousCache(names,selected){
 
 function retainedCaches(names,selected){
  const appCaches=names.filter(name=>name.startsWith(CACHE_PREFIX));
- const rollback=previousCache(appCaches.filter(name=>name!==selected),selected);
- return appCaches.filter(name=>name===selected||name===rollback);
+ const newestAvailable=newestCache(appCaches.filter(name=>name!==selected));
+ return appCaches.filter(name=>name===selected||name===newestAvailable);
 }
 
 function openVersionDb(){

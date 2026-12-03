@@ -80,3 +80,21 @@ test("FUL454 Center activity reporter uses the authenticated ingestion contract"
   assert.match(html, /ful454_registration_pending/);
   assert.ok(html.includes("reportEamActivity('login',data.session.access_token)"));
 });
+
+test("PWA cache retention keeps only the active version and one rollback version", () => {
+  const swPath = fileURLToPath(new URL("../public/sw.js", import.meta.url));
+  const source = readFileSync(swPath, "utf8");
+  const start = source.indexOf("function cacheVersion(");
+  const end = source.indexOf("function openVersionDb(", start);
+  assert.ok(start >= 0 && end > start, "PWA cache helpers must exist");
+  const context = {};
+  const helperSource = 'const CACHE_PREFIX = "ful454-pwa-shell-";\\n' + source.slice(start, end);
+  new Script(helperSource + `
+    globalThis.result = [
+      retainedCaches(["ful454-pwa-shell-v6", "ful454-pwa-shell-v7", "ful454-pwa-shell-v8", "other-cache"], "ful454-pwa-shell-v8").sort(),
+      retainedCaches(["ful454-pwa-shell-v6", "ful454-pwa-shell-v7", "ful454-pwa-shell-v8"], "ful454-pwa-shell-v7").sort()
+    ];
+  `).runInNewContext(context);
+  assert.deepEqual(Array.from(context.result[0]), ["ful454-pwa-shell-v7", "ful454-pwa-shell-v8"]);
+  assert.deepEqual(Array.from(context.result[1]), ["ful454-pwa-shell-v6", "ful454-pwa-shell-v7"]);
+});

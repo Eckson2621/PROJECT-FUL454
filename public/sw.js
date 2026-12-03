@@ -20,6 +20,12 @@ function previousCache(names,selected){
  return newestCache(candidates);
 }
 
+function retainedCaches(names,selected){
+ const appCaches=names.filter(name=>name.startsWith(CACHE_PREFIX));
+ const rollback=previousCache(appCaches.filter(name=>name!==selected),selected);
+ return appCaches.filter(name=>name===selected||name===rollback);
+}
+
 function openVersionDb(){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open(DB_NAME,1);
@@ -162,8 +168,10 @@ self.addEventListener("message",event=>{
 });
 self.addEventListener("activate",event=>{
  event.waitUntil((async()=>{
-  /* Keep old version caches: devices may still be pinned to them for later rollback. */
-  await getPinnedCache();
+  const selected=await getPinnedCache();
+  const keys=await caches.keys();
+  const keep=new Set(retainedCaches(keys,selected));
+  await Promise.all(keys.filter(name=>name.startsWith(CACHE_PREFIX)&&!keep.has(name)).map(name=>caches.delete(name)));
   await self.clients.claim();
  })());
 });

@@ -88,7 +88,7 @@ test("PWA cache retention keeps only the active version and one rollback version
   const end = source.indexOf("function openVersionDb(", start);
   assert.ok(start >= 0 && end > start, "PWA cache helpers must exist");
   const context = {};
-  const helperSource = 'const CACHE_PREFIX = "ful454-pwa-shell-";\\n' + source.slice(start, end);
+  const helperSource = 'const CACHE_PREFIX = "ful454-pwa-shell-";\n' + source.slice(start, end);
   new Script(helperSource + `
     globalThis.result = [
       retainedCaches(["ful454-pwa-shell-v6", "ful454-pwa-shell-v7", "ful454-pwa-shell-v8", "other-cache"], "ful454-pwa-shell-v8").sort(),

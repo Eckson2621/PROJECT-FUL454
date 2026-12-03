@@ -51,7 +51,7 @@ The Worker configuration is in `wrangler.jsonc`; its entry point is `src/index.j
 
 ## Remaining before a public launch
 - Enable leaked-password protection in Supabase Auth.
-- Complete manual review of the two admin-only SECURITY DEFINER RPC functions and their guarded authorization paths; they currently enforce platform-admin checks.
+- Reviewed all eight currently exposed authenticated SECURITY DEFINER RPCs. The five admin RPCs require `public.is_platform_admin()`; deal confirmation and dispute RPCs require the named counterparty; completed-deal reporting requires the listing owner. Anonymous execution is revoked for all eight. Keep these guards in place and re-review them whenever a function changes.
 - Run real signup, email confirmation, login, owner listing/photo upload, approval and agent-access tests with separate test accounts.
 - Verify Supabase Auth redirect URLs and the deployed Worker health endpoint in a real browser.
 - Finalise listing expiry/renewal rules and broader admin user-management QA.

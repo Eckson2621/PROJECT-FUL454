@@ -178,7 +178,7 @@ footer{background:linear-gradient(105deg,#171744,#4935a8 60%,#176d83);color:#e2e
 </main><div id="detailBackdrop" class="detail-backdrop" onclick="if(event.target===this)closeListingDetail()"><div class="detail-modal"><div class="detail-top"><h2>Maelezo ya tangazo</h2><button class="detail-close" onclick="closeListingDetail()" aria-label="Funga">×</button></div><div id="detailBody"></div></div></div><footer><b>FUL454</b><br>Find. Discover. Connect. <br><small>Huduma ya kutafuta na kutangaza mali. FUL454 haihusiki kushikilia fedha za mauziano au upangishaji.</small></footer>
 <script>
 const SUPABASE_URL='https://ieeyvhcluywkoymliswq.supabase.co';
-const SUPABASE_KEY='sb_publishable_5WylCcNKAJp7_U6b2DrJgg_Yu0iyjOz';
+const SUPABASE_KEY='sb_publishable_LYTDHsi7qKhXYQ43TSfNqQ_sIhIo89E';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const EAM_ACTIVITY_ENDPOINT="https://pzgnnjwmwylkmikcxwmf.supabase.co/functions/v1/feedback-center";
 const EAM_ACTIVITY_KEY="sb_publishable_1jZy2d-qVJOiCZvHoB6-ow_AytoxBA2";
@@ -196,9 +196,40 @@ function showView(v){['home','browse','dashboard','auth'].forEach(x=>$(x+'View')
 function openAuth(){toggleAuth(false);showView('auth')}
 function toggleAuth(reg){$('loginForm').classList.toggle('hidden',reg);$('signupForm').classList.toggle('hidden',!reg);$('authTitle').textContent=reg?'Fungua akaunti':'Ingia FUL454';$('authMessage').innerHTML=''}
 function message(t,ok=false){$('authMessage').innerHTML='<div class="notice '+(ok?'success':'')+'">'+esc(t)+'</div>'}
+async function authErrorText(error){
+ const raw=String(error?.message||error||'').trim();
+ if(/invalid login credentials/i.test(raw))return 'Barua pepe au nenosiri si sahihi. Hakiki taarifa zako kisha ujaribu tena.';
+ if(/email not confirmed/i.test(raw))return 'Thibitisha barua pepe yako kwanza, kisha ujaribu kuingia tena.';
+ if(/failed to fetch|networkerror|load failed|fetch failed|network request failed/i.test(raw)){
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return 'Kifaa hiki hakijaunganishwa na intaneti. Washa data au Wi-Fi kisha ujaribu tena.';
+  try{
+   const response=await fetch(SUPABASE_URL+'/auth/v1/health',{method:'GET',headers:{apikey:SUPABASE_KEY},cache:'no-store'});
+   if(response.ok)return 'Seva ya uthibitishaji imefikiwa, lakini ombi la kuingia halikurudisha jibu. Badili kati ya Wi-Fi na data, kisha ujaribu tena.';
+   return 'Seva ya uthibitishaji imejibu HTTP '+response.status+'. Jaribu tena baada ya muda mfupi.';
+  }catch(_){
+   return 'Kivinjari hakiwezi kufikia seva ya akaunti ya FUL454. Hakiki intaneti, badili kati ya Wi-Fi na data, kisha refresh ukurasa. Hii haimaanishi moja kwa moja kuwa nenosiri si sahihi.';
+  }
+ }
+ return raw||'Imeshindikana kuendelea. Hakiki taarifa kisha ujaribu tena.';
+}
 async function signUp(){let full_name=$('fullName').value.trim(),phone=$('phone').value.trim(),account_type=$('accountType').value,email=$('signupEmail').value.trim(),password=$('signupPassword').value;if(!full_name||!email||password.length<8){message('Jaza jina, barua pepe na nenosiri lenye angalau herufi 8.');return}let {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name,phone,account_type}}});if(error){message(error.message);return}if(data.session){currentUser=data.user;void reportEamActivity('register',data.session.access_token);await ensureProfile({full_name,phone,account_type});message('Akaunti imefunguliwa. Karibu FUL454.',true);showView('dashboard')}else message('Usajili umepokelewa. Fungua barua pepe yako kuthibitisha akaunti, kisha ingia.',true)}
 async function ensureProfile(meta={}){if(!currentUser)return;let {data}=await sb.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();if(data){currentProfile=data;return}let p={id:currentUser.id,full_name:meta.full_name||currentUser.user_metadata?.full_name||'',phone:meta.phone||currentUser.user_metadata?.phone||null,account_type:meta.account_type||currentUser.user_metadata?.account_type||'buyer'};let r=await sb.from('profiles').insert(p).select().single();if(!r.error)currentProfile=r.data;else console.warn('Profile creation needs database trigger/policy:',r.error.message)}
-async function signIn(){let {data,error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){message(error.message);return}currentUser=data.user;void reportEamActivity('login',data.session?.access_token);if(data.user?.created_at&&data.session?.access_token&&Date.now()-new Date(data.user.created_at).getTime()<=48*60*60*1000)void reportEamActivity('register',data.session.access_token);await ensureProfile();message('Umeingia kikamilifu.',true);showView('dashboard')}
+async function signIn(){
+ const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
+ if(!email||!password){message('Weka barua pepe na nenosiri ili kuingia.');return}
+ const button=$('loginForm')?.querySelector('button:not(.btn-light)'),oldLabel=button?.textContent;
+ if(button){button.disabled=true;button.textContent='Inaingia...'}
+ try{
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error){message(await authErrorText(error));return}
+  if(!data?.user||!data?.session){message('Seva haikurudisha kikao cha kuingia. Thibitisha barua pepe yako kisha ujaribu tena.');return}
+  currentUser=data.user;
+  void reportEamActivity('login',data.session.access_token);
+  if(data.user?.created_at&&Date.now()-new Date(data.user.created_at).getTime()<=48*60*60*1000)void reportEamActivity('register',data.session.access_token);
+  await ensureProfile();message('Umeingia kikamilifu.',true);showView('dashboard');
+ }catch(error){console.error('FUL454 sign-in failed:',error);message(await authErrorText(error));}
+ finally{if(button){button.disabled=false;button.textContent=oldLabel||'Ingia'}}
+}
 async function signOut(){await sb.auth.signOut();currentUser=null;currentProfile=null;showView('home')}
 function typeName(t){return ({house:'Nyumba',room:'Chumba',plot:'Kiwanja',commercial_building:'Jengo la biashara',business:'Biashara'})[t]||t}
 function priceFmt(p,c){try{return new Intl.NumberFormat('sw-TZ',{style:'currency',currency:c||'TZS',maximumFractionDigits:0}).format(p)}catch{return (p||'')+' '+(c||'TZS')}}

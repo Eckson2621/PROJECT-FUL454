@@ -165,6 +165,16 @@ body.ful-authenticated-workspace>header>.brand{display:none!important}
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <meta name="application-name" content="FUL454">
 <script src="/pwa-install.js" defer></script>
+<style>
+.ful-empty-listings{grid-column:1/-1;text-align:center;padding:24px}
+.ful-empty-listings p{max-width:620px;margin:8px auto 16px;line-height:1.6}
+#eam-app-update-prompt{right:16px!important;left:auto!important;bottom:18px!important}
+@media(max-width:520px){
+ #fulHelpBtn{left:12px;bottom:12px}
+ #eam-fb-open{left:12px!important;right:auto!important;bottom:64px!important}
+ #eam-app-update-prompt{left:12px!important;right:12px!important;bottom:118px!important;width:auto!important;max-width:350px}
+}
+</style>
 </head><body><div id="fulActionToast" role="status" aria-live="polite"></div>
 <header><div class="brand">FUL<span>454</span></div><nav><button onclick="showView('home')">Nyumbani</button><button onclick="showView('browse')">Tafuta</button><button onclick="showView('dashboard')">Dashibodi</button><button onclick="openAuth()">Ingia / Jisajili</button><button class="btn-light" id="languageToggle" onclick="toggleLanguage()">EN</button></nav></header>
 <main class="wrap">
@@ -281,7 +291,7 @@ async function signOut(){await sb.auth.signOut();currentUser=null;currentProfile
 function typeName(t){return ({house:'Nyumba',room:'Chumba',plot:'Kiwanja',commercial_building:'Jengo la biashara',business:'Biashara'})[t]||t}
 function priceFmt(p,c){try{return new Intl.NumberFormat('sw-TZ',{style:'currency',currency:c||'TZS',maximumFractionDigits:0}).format(p)}catch{return (p||'')+' '+(c||'TZS')}}
 function card(l,photo){let img=photo?'<img loading="lazy" decoding="async" src="'+esc(photo)+'" alt="'+esc(l.title)+'">':'⌂',saved=isSaved(l.id);return '<article class="listing"><div class="photo">'+img+'</div><div class="listing-body">'+(l.is_featured&&l.featured_until&&new Date(l.featured_until)>new Date()?'<span class="tag">⭐ TANGAZO LILILOLIPIWA</span> ':'')+'<span class="tag">'+esc(typeName(l.property_type))+' · '+(l.listing_purpose==='rent'?'Kupanga':'Kununua')+'</span><h3>'+esc(l.title)+'</h3><div class="price">'+priceFmt(l.price,l.currency_code)+'</div><p class="muted">📍 '+esc([l.ward,l.district,l.region].filter(Boolean).join(', '))+'</p><p>'+esc((l.description||'').slice(0,115))+'</p><div class="actions"><button class="btn-light" onclick="viewListing(\''+l.id+'\')">Maelezo / Wasiliana</button><button class="saved-btn '+(saved?'active':'')+'" onclick="toggleSaved(\''+l.id+'\')">'+(saved?'★ Imehifadhiwa':'☆ Hifadhi')+'</button></div></div></article>'}
-async function loadPublicListings(target='homeListings'){let {data,error}=await sb.from('property_listings').select('*,listing_photos(storage_path,sort_order)').eq('status','approved').order('is_featured',{ascending:false}).order('featured_until',{ascending:false}).order('published_at',{ascending:false}).limit(30);if(error){$(target).innerHTML='<div class="panel">Imeshindikana kupakia matangazo: '+esc(error.message)+'</div>';return}let html=[];for(let l of data||[]){let p=(l.listing_photos||[]).sort((a,b)=>a.sort_order-b.sort_order)[0],url=null;if(p){let {data:u,error:photoError}=await sb.storage.from('ful454-listing-photos').createSignedUrl(p.storage_path,3600);if(!photoError)url=u?.signedUrl||null}html.push(card(l,url))}$(target).innerHTML=html.join('')||'<div class="panel">Bado hakuna tangazo lililoidhinishwa. Rudi tena baadaye.</div>'}
+async function loadPublicListings(target='homeListings'){let {data,error}=await sb.from('property_listings').select('*,listing_photos(storage_path,sort_order)').eq('status','approved').order('is_featured',{ascending:false}).order('featured_until',{ascending:false}).order('published_at',{ascending:false}).limit(30);if(error){$(target).innerHTML='<div class="panel">Imeshindikana kupakia matangazo: '+esc(error.message)+'</div>';return}let html=[];for(let l of data||[]){let p=(l.listing_photos||[]).sort((a,b)=>a.sort_order-b.sort_order)[0],url=null;if(p){let {data:u,error:photoError}=await sb.storage.from('ful454-listing-photos').createSignedUrl(p.storage_path,3600);if(!photoError)url=u?.signedUrl||null}html.push(card(l,url))}$(target).innerHTML=html.join('')||'<div class="panel ful-empty-listings"><strong>Kwa sasa hakuna tangazo lililoidhinishwa.</strong><p class="muted">Matangazo mapya yataonekana hapa baada ya kukaguliwa na kuidhinishwa. Kama unamiliki mali, unaweza kuanza kwa kutangaza hapa.</p><button type="button" onclick="openAuth()">Tangaza mali yako</button></div>'}
 async function searchListings(fromBrowse=false,preservePage=false){
   let target=fromBrowse?'browseListings':'homeListings';
   if(fromBrowse&&!preservePage)browsePage=0;
@@ -787,7 +797,7 @@ sb.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||nul
 
 
 <style>
-#fulHelpBtn{position:fixed;right:16px;bottom:18px;z-index:9998;border:0;border-radius:999px;padding:13px 18px;background:#12634a;color:#fff;font-weight:800;box-shadow:0 8px 26px #102b2535}
+#fulHelpBtn{position:fixed;left:16px;right:auto;bottom:18px;z-index:9998;border:0;border-radius:999px;padding:13px 18px;background:#12634a;color:#fff;font-weight:800;box-shadow:0 8px 26px #102b2535}
 #fulHelpLayer{position:fixed;inset:0;z-index:9999;background:#071d17aa;display:none;align-items:center;justify-content:center;padding:14px}
 #fulHelpLayer.open{display:flex}#fulHelpCard{width:min(100%,620px);max-height:88vh;overflow:auto;background:#fff;border-radius:16px;padding:20px;color:#172b24}
 #fulHelpCard h2{margin:0 0 8px}#fulHelpCard li,#fulHelpCard p{line-height:1.6}#fulHelpClose{float:right;background:#eaf3ed;color:#176b50}

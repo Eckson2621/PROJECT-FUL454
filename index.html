@@ -152,6 +152,21 @@ footer{background:linear-gradient(105deg,#171744,#4935a8 60%,#176d83);color:#e2e
 .owner-analytics .analytics-empty{padding:14px;border-radius:12px;background:#f4f3ff;color:#666887;font-size:13px}
 @media(max-width:700px){.owner-analytics{grid-template-columns:1fr}}
 
+
+/* FUL454: responsive EAM PESA-style navigation rail; existing destinations/actions unchanged */
+@media(min-width:901px){
+ body{padding-left:250px}
+ body>header{position:fixed;inset:0 auto 0 0;width:250px;height:100vh;padding:25px 16px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:22px;border-right:1px solid #244638;box-shadow:8px 0 28px #102b2512}
+ body>header .brand{font-size:24px;padding:2px 8px 18px;border-bottom:1px solid #315044}
+ body>header nav{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+ body>header nav button{width:100%;min-height:46px;text-align:left;padding:12px 14px;border-radius:10px;color:#dcebe1;background:transparent}
+ body>header nav button:hover,body>header nav button:focus-visible{background:#244738;color:#fff}
+ body>header nav #languageToggle{margin-top:auto;background:#19372b;border:1px solid #416451}
+ body>main.wrap{max-width:1240px;padding:30px clamp(18px,3vw,42px)}
+ body>footer{margin-left:0}
+}
+@media(max-width:900px){body{padding-left:0}body>header{position:sticky;top:0;flex-wrap:wrap;padding:14px 16px}body>header nav{display:flex;overflow-x:auto;flex-wrap:nowrap;max-width:100%}body>header nav button{white-space:nowrap;flex:0 0 auto}}
+
 </style></head><body><div id="fulActionToast" role="status" aria-live="polite"></div>
 <header><div class="brand">FUL<span>454</span></div><nav><button onclick="showView('home')">Nyumbani</button><button onclick="showView('browse')">Tafuta</button><button onclick="showView('dashboard')">Dashibodi</button><button onclick="openAuth()">Ingia / Jisajili</button><button class="btn-light" id="languageToggle" onclick="toggleLanguage()">EN</button></nav></header>
 <main class="wrap">
